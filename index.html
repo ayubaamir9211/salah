@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الصلاة</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b3d2e;color:#fff;
+    font-family:"Geeza Pro","Noto Naskh Arabic","Traditional Arabic",serif;}
+  #n{height:100%;display:flex;align-items:center;justify-content:center;
+    font-weight:bold;font-size:28vw;text-align:center;line-height:1.2}
+</style>
+</head>
+<body><div id="n">…</div>
+<script>
+const NAMES={Fajr:"الفجر",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"};
+const COLORS={Fajr:"#1b3a6b",Dhuhr:"#b8860b",Asr:"#c2571a",Maghrib:"#8b2252",Isha:"#0b3d2e"};
+let T=null,day="";
+async function load(){
+  const d=new Date().toDateString();
+  if(T&&day===d)return;
+  try{
+    const r=await fetch("https://api.aladhan.com/v1/timingsByCity?city=Doha&country=Qatar&method=10");
+    T=(await r.json()).data.timings;
+    localStorage.setItem("t",JSON.stringify({d,T}));day=d;
+  }catch(e){
+    const s=JSON.parse(localStorage.getItem("t")||"null");
+    if(s){T=s.T;day=d;}
+  }
+}
+function mins(t){const[h,m]=t.split(":");return +h*60+ +m;}
+function current(){
+  const now=new Date(),m=now.getHours()*60+now.getMinutes();
+  const f=mins(T.Fajr),sr=mins(T.Sunrise),d=mins(T.Dhuhr),a=mins(T.Asr),mg=mins(T.Maghrib),i=mins(T.Isha);
+  if(m<f)return"Isha";
+  if(m<sr)return"Fajr";
+  if(m<d)return null;
+  if(m<a)return"Dhuhr";
+  if(m<mg)return"Asr";
+  if(m<i)return"Maghrib";
+  return"Isha";
+}
+async function tick(){
+  await load();
+  if(!T)return;
+  const c=current();
+  document.getElementById("n").textContent=c?NAMES[c]:"";
+  document.body.style.background=c?COLORS[c]:"#222";
+}
+tick();setInterval(tick,30000);
+</script>
+</body></html>
